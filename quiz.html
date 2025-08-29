@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>QuizCraft - Quiz Mode</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <div class="container">
+    <h1>📝 Quiz Mode</h1>
+    <p class="subtitle">Answer MCQs and get per-question feedback.</p>
+
+    <div id="quiz"></div>
+
+    <div class="row center">
+      <button id="submitBtn" class="btn">Submit</button>
+      <button id="retakeBtn" class="btn ghost" style="display:none;">Retake</button>
+      <a id="studyLink" class="btn ghost" style="display:none;">📖 Study this topic</a>
+      <a href="index.html" class="btn ghost">⬅ Home</a>
+    </div>
+
+    <div id="result" class="result"></div>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const topic = params.get('topic') || 'ml_basics';
+
+    const quizDiv = document.getElementById('quiz');
+    const submitBtn = document.getElementById('submitBtn');
+    const retakeBtn = document.getElementById('retakeBtn');
+    const studyLink = document.getElementById('studyLink');
+    const result = document.getElementById('result');
+
+    studyLink.href = `study.html?topic=${encodeURIComponent(topic)}`;
+
+    // 1) try generated questions
+    let questions = loadGeneratedQuestions(topic) || [];
+
+    // 2) if none, try built-in questions
+    if(!questions || questions.length === 0) {
+      questions = getQuestions(topic) || [];
+    }
+
+    // 3) if still none, auto-generate from cards
+    if(!questions || questions.length === 0) {
+      questions = generateQuestionsFromCards(topic) || [];
+    }
+
+    if(!questions || questions.length === 0){
+      quizDiv.innerHTML = '<div style="padding:16px;border-radius:10px;background:#fff5f5;border:2px solid #ffdddd">No questions available for this topic yet. Go to Study Mode and create flashcards first.</div>';
+      submitBtn.style.display = 'none';
+    } else {
+      renderQuiz(questions, quizDiv);
+    }
+
+    submitBtn.addEventListener('click', ()=>{
+      const {score, total} = gradeQuiz(questions, quizDiv);
+      result.innerHTML = `✅ Score: <b>${score}</b> / ${total}`;
+      submitBtn.style.display = 'none';
+      retakeBtn.style.display = 'inline-block';
+      studyLink.style.display = 'inline-block';
+    });
+
+    retakeBtn.addEventListener('click', ()=>{
+      quizDiv.innerHTML = '';
+      renderQuiz(questions, quizDiv);
+      result.innerHTML = '';
+      submitBtn.style.display = 'inline-block';
+      retakeBtn.style.display = 'none';
+      studyLink.style.display = 'none';
+      window.scrollTo({top:0, behavior:'smooth'});
+    });
+  </script>
+</body>
+</html>

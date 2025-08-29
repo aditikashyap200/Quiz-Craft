@@ -1,0 +1,71 @@
+{
+    "flashcards": [
+        { "term": "CPU", "definition": "Central Processing Unit - the brain of the computer." },
+        { "term": "RAM", "definition": "Random Access Memory - temporary storage for running programs." },
+        { "term": "HTML", "definition": "HyperText Markup Language - structure of web pages." },
+        { "term": "CSS", "definition": "Cascading Style Sheets - styles for web pages." },
+        { "term": "JavaScript", "definition": "Programming language for interactive web features." }
+    ],
+    "quiz": [
+        {
+            "question": "What does CPU stand for?",
+            "options": ["Central Processing Unit", "Central Programming Unit", "Computer Power Unit"],
+            "answer": "Central Processing Unit",
+            "explanation": "CPU is the main processing chip of a computer."
+        },
+        {
+            "question": "Which memory is temporary?",
+            "options": ["Hard Disk", "RAM", "SSD"],
+            "answer": "RAM",
+            "explanation": "RAM stores temporary data for active programs."
+        },
+        {
+            "question": "What does HTML define?",
+            "options": ["Website structure", "Website color", "Website speed"],
+            "answer": "Website structure",
+            "explanation": "HTML provides the structure of a webpage."
+        },
+        {
+            "question": "CSS is used for?",
+            "options": ["Styling web pages", "Programming logic", "Database storage"],
+            "answer": "Styling web pages",
+            "explanation": "CSS styles and formats HTML elements."
+        },
+        {
+            "question": "JavaScript is mainly used for?",
+            "options": ["Designing", "Adding interactivity", "Database management"],
+            "answer": "Adding interactivity",
+            "explanation": "JavaScript makes web pages interactive."
+        },
+        {
+            "question": "Which is an example of permanent storage?",
+            "options": ["RAM", "Cache", "Hard Disk"],
+            "answer": "Hard Disk",
+            "explanation": "Hard disk stores data permanently."
+        },
+        {
+            "question": "Which tag is used for headings in HTML?",
+            "options": ["<h1>", "<head>", "<title>"],
+            "answer": "<h1>",
+            "explanation": "<h1> to <h6> tags are used for headings."
+        },
+        {
+            "question": "Which CSS property changes text color?",
+            "options": ["background-color", "color", "font-color"],
+            "answer": "color",
+            "explanation": "The 'color' property sets the text color."
+        },
+        {
+            "question": "What is the extension for JavaScript files?",
+            "options": [".java", ".js", ".script"],
+            "answer": ".js",
+            "explanation": "JavaScript files use the .js extension."
+        },
+        {
+            "question": "Which HTML tag is used for links?",
+            "options": ["<a>", "<link>", "<href>"],
+            "answer": "<a>",
+            "explanation": "<a> tag is used to create hyperlinks."
+        }
+    ]
+}

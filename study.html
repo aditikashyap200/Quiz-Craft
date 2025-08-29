@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>QuizCraft - Study Mode</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <div class="container">
+    <h1>📖 Study Mode</h1>
+    <p class="subtitle">Flip flashcards, favorite them, or create your own from notes.</p>
+
+    <div class="row">
+      <input id="search" class="input" placeholder="Search flashcards (e.g., 'overfitting')" />
+      <a href="index.html" class="btn ghost">⬅ Back</a>
+    </div>
+
+    <div class="row" style="margin-top:8px;">
+      <button id="showAllBtn" class="btn ghost">All Cards</button>
+      <button id="showFavsBtn" class="btn ghost">Favorites ⭐</button>
+      <button id="shuffleBtn" class="btn">🔀 Shuffle</button>
+      <button id="resetBtn" class="btn ghost">Reset</button>
+      <a id="goQuiz" class="btn">📝 Take Quiz</a>
+    </div>
+
+    <hr style="margin:14px 0">
+
+    <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;">
+      <div style="flex:1;min-width:320px;">
+        <h3 style="margin:6px 0">Flashcards</h3>
+        <div id="flashcardContainer" class="flashcard-container"></div>
+      </div>
+
+      <div style="width:360px;">
+        <h3 style="margin:6px 0">Create Flashcards from Notes</h3>
+        <textarea id="notesInput" rows="10" placeholder="Paste notes here (use 'Question :: Answer' per line or two-line blocks)"></textarea>
+
+        <div class="row" style="margin-top:8px;">
+          <button id="createFromNotes" class="btn">Create Flashcards</button>
+          <button id="autoConvertBtn" class="btn ghost">Auto-Convert</button>
+          <button id="generateQuizBtn" class="btn">Generate Quiz</button>
+          <button id="clearNotes" class="btn ghost">Clear</button>
+        </div>
+
+        <div style="margin-top:18px;">
+          <h4>Favorites</h4>
+          <div id="favoritesList" class="fav-list"></div>
+          <div class="row" style="margin-top:8px;">
+            <button id="clearFavs" class="btn ghost">Clear Favorites</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    // page init
+    const params = new URLSearchParams(location.search);
+    const topic = params.get('topic') || 'ml_basics';
+    document.getElementById('goQuiz').href = `quiz.html?topic=${encodeURIComponent(topic)}`;
+
+    // elements
+    const search = document.getElementById('search');
+    const container = document.getElementById('flashcardContainer');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const showFavsBtn = document.getElementById('showFavsBtn');
+    const showAllBtn = document.getElementById('showAllBtn');
+    const createFromNotes = document.getElementById('createFromNotes');
+    const notesInput = document.getElementById('notesInput');
+    const favoritesList = document.getElementById('favoritesList');
+    const clearFavs = document.getElementById('clearFavs');
+    const autoConvertBtn = document.getElementById('autoConvertBtn');
+    const generateQuizBtn = document.getElementById('generateQuizBtn');
+
+    // keys
+    const CUSTOM_KEY = `qc_custom_${topic}`;
+    const FAV_KEY = `qc_favs`;
+    const QUESTIONS_KEY = `qc_questions_${topic}`;
+
+    // load built-in + custom
+    function loadCustom(){ try { return JSON.parse(localStorage.getItem(CUSTOM_KEY) || '[]') || []; } catch(e){ return []; } }
+    function saveCustom(cards){ localStorage.setItem(CUSTOM_KEY, JSON.stringify(cards)); }
+
+    function getAllCards(){ return [...loadCustom(), ...getFlashcards(topic)]; }
+
+    // favorites helpers
+    function loadFavs(){ try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]') } catch(e){ return []; } }
+    function saveFavs(list){ localStorage.setItem(FAV_KEY, JSON.stringify(list)); renderFavs(); }
+
+    function toggleFav(card){
+      const favs = loadFavs();
+      const key = card.front + '||' + card.back;
+      const idx = favs.findIndex(f => (f.front+'||'+f.back) === key);
+      if(idx >= 0){ favs.splice(idx,1); } else { favs.unshift(card); }
+      saveFavs(favs);
+      renderCards(filtered);
+    }
+
+    function renderFavs(){
+      const favs = loadFavs();
+      favoritesList.innerHTML = '';
+      if(!favs.length){ favoritesList.innerHTML = '<div style="opacity:.7">No favorites yet.</div>'; return; }
+      favs.forEach((f,i)=>{
+        const item = document.createElement('div');
+        item.className = 'fav-item';
+        item.innerHTML = `<div class="fav-text">${f.front}</div>
+                          <div class="fav-actions">
+                            <button class="btn ghost small" data-idx="${i}" title="Remove">Remove</button>
+                          </div>`;
+        favoritesList.appendChild(item);
+      });
+      favoritesList.querySelectorAll('button').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const idx = Number(btn.dataset.idx);
+          const list = loadFavs(); list.splice(idx,1); saveFavs(list);
+        });
+      });
+    }
+
+    // render cards
+    let allCards = getAllCards();
+    let filtered = [...allCards];
+
+    function renderCards(cards){
+      container.innerHTML = '';
+      cards.forEach(c=>{
+        const key = c.front + '||' + c.back;
+        const favs = loadFavs();
+        const isFav = favs.some(f => (f.front+'||'+f.back) === key);
+
+        const card = document.createElement('div');
+        card.className = 'flashcard';
+        card.tabIndex = 0;
+        card.innerHTML = `
+          <div class="card-header">
+            <div class="star ${isFav ? 'active' : ''}" title="Toggle favorite">⭐</div>
+          </div>
+          <div class="front">${c.front}</div>
+          <div class="back">${c.back}</div>
+        `;
+        card.addEventListener('click', (ev)=>{
+          if(ev.target.classList.contains('star')) { toggleFav(c); return; }
+          flipCard(card);
+        });
+        card.addEventListener('keyup', (e)=>{ if(e.key==='Enter' || e.key===' ') flipCard(card); });
+
+        container.appendChild(card);
+      });
+    }
+
+    renderCards(filtered);
+    renderFavs();
+
+    // controls
+    search.addEventListener('input', ()=>{
+      const q = search.value.toLowerCase().trim();
+      filtered = getAllCards().filter(c => (c.front + ' ' + c.back).toLowerCase().includes(q));
+      renderCards(filtered);
+    });
+
+    shuffleBtn.addEventListener('click', ()=>{ filtered.sort(()=>Math.random()-0.5); renderCards(filtered); });
+    resetBtn.addEventListener('click', ()=>{ search.value=''; filtered = getAllCards(); renderCards(filtered); });
+    showFavsBtn.addEventListener('click', ()=>{ filtered = loadFavs(); renderCards(filtered); });
+    showAllBtn.addEventListener('click', ()=>{ filtered = getAllCards(); renderCards(filtered); });
+    clearFavs.addEventListener('click', ()=>{ localStorage.removeItem(FAV_KEY); renderFavs(); renderCards(filtered); });
+
+    // Create from notes
+    createFromNotes.addEventListener('click', ()=>{
+      const text = notesInput.value.trim();
+      if(!text){ alert('Paste notes first.'); return; }
+      const parsed = parseNotesToCards(text);
+      if(!parsed.length){ alert('Could not parse notes. Use "Q :: A" or two-line blocks.'); return; }
+      const existing = loadCustom();
+      const merged = [...parsed, ...existing];
+      saveCustom(merged);
+      notesInput.value = '';
+      allCards = getAllCards(); filtered = [...allCards];
+      renderCards(filtered); renderFavs();
+      alert(`Created ${parsed.length} flashcard(s) for this topic.`);
+    });
+
+    // Auto-convert (runs parse and puts Q::A lines back into textarea)
+    autoConvertBtn.addEventListener('click', ()=>{
+      const text = notesInput.value.trim();
+      if(!text){ alert('Paste paragraph first.'); return; }
+      const parsed = parseNotesToCards(text);
+      if(!parsed.length){ alert('Could not auto-convert.'); return; }
+      // put back as Q :: A lines for review
+      notesInput.value = parsed.map(c => `${c.front} :: ${c.back}`).join('\n\n');
+      alert('Converted into Q :: A. Review and click Create Flashcards.');
+    });
+
+    // Generate Quiz button
+    generateQuizBtn.addEventListener('click', ()=>{
+      const builtin = getFlashcards(topic) || [];
+      const custom = loadCustom() || [];
+      const totalCards = custom.length + builtin.length;
+      if(totalCards < 1){ alert('Add at least 1 flashcard first.'); return; }
+      const generated = generateQuestionsFromCards(topic);
+      if(!generated || !generated.length){ alert('Could not generate quiz — add more cards'); return; }
+      // navigate to quiz page where generated questions are used
+      window.location.href = `quiz.html?topic=${encodeURIComponent(topic)}`;
+    });
+  </script>
+</body>
+</html>

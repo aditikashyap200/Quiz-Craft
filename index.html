@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>QuizCraft - Home</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    html,body{height:100%}
+    body{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      background:var(--bg,#e8f5e9);
+    }
+    .container { width:95%; max-width:920px; margin:0 auto; }
+    .topic-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+    .small-input{padding:8px 10px;border-radius:8px;border:2px solid #a5d6a7}
+    .muted{opacity:0.85;font-size:14px}
+  </style>
+</head>
+<body>
+  <div class="container home" role="main" aria-labelledby="mainTitle">
+    <h1 id="mainTitle">✨ QuizCraft</h1>
+    <p class="subtitle">Revise with flashcards • Save favorites • Create flashcards from your notes</p>
+
+    <div class="card" style="padding:18px 20px; border-radius:12px;">
+      <h2 style="margin-top:0">Select a Topic</h2>
+
+      <div class="topic-row">
+        <select id="topicSelect" class="input" aria-label="Select topic"></select>
+
+        <a id="goStudy" class="btn">📖 Study Mode</a>
+        <a id="goQuiz" class="btn">📝 Quiz Mode</a>
+      </div>
+
+      <div class="topic-row" style="margin-top:12px;">
+        <input id="newTopic" class="small-input" placeholder="Add new topic (e.g., 'Natural Numbers')" />
+        <button id="addTopic" class="btn">Add Topic</button>
+        <button id="removeTopic" class="btn ghost">Remove Selected</button>
+      </div>
+
+      <div style="margin-top:12px" class="muted">
+        <strong>Tip:</strong> Add your own topic names — they are saved to this browser.
+      </div>
+    </div>
+
+    <div class="tips" style="margin-top:18px">
+      <h3>How to use</h3>
+      <ul>
+        <li>Choose or add a topic → <b>Study Mode</b> to paste notes and create flashcards.</li>
+        <li>Click <b>Generate Quiz</b> to create an MCQ quiz from your cards, then take the quiz.</li>
+        <li>Favorites, generated quizzes, and custom cards are stored in your browser (offline).</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    // LOCAL STORAGE KEYS and built-in topics
+    const TOPICS_KEY = 'qc_topics_v1';
+    const BUILTIN = [{id:'ml_basics', name:'Machine Learning Basics'}];
+
+    function loadTopics(){
+      try{
+        const raw = localStorage.getItem(TOPICS_KEY);
+        const custom = raw ? JSON.parse(raw) : [];
+        return [...BUILTIN, ...custom];
+      }catch(e){ return [...BUILTIN]; }
+    }
+    function saveCustomTopics(list){
+      const custom = list.filter(t => !BUILTIN.find(b => b.id === t.id));
+      localStorage.setItem(TOPICS_KEY, JSON.stringify(custom));
+    }
+
+    const topicSelect = document.getElementById('topicSelect');
+    const goStudy = document.getElementById('goStudy');
+    const goQuiz = document.getElementById('goQuiz');
+    const addBtn = document.getElementById('addTopic');
+    const newTopic = document.getElementById('newTopic');
+    const removeBtn = document.getElementById('removeTopic');
+
+    function renderTopics(){
+      const topics = loadTopics();
+      topicSelect.innerHTML = '';
+      topics.forEach(t=>{
+        const opt = document.createElement('option');
+        opt.value = t.id;
+        opt.textContent = t.name;
+        topicSelect.appendChild(opt);
+      });
+      updateLinks();
+    }
+    function updateLinks(){
+      const topicId = topicSelect.value;
+      goStudy.href = `study.html?topic=${encodeURIComponent(topicId)}`;
+      goQuiz.href = `quiz.html?topic=${encodeURIComponent(topicId)}`;
+    }
+
+    addBtn.addEventListener('click', ()=>{
+      const raw = newTopic.value.trim();
+      if(!raw){ alert('Please type a topic name.'); return; }
+      const id = raw.toLowerCase().replace(/\s+/g,'_').replace(/[^\w\-]/g,'');
+      const list = loadTopics();
+      if(list.find(t => t.id === id)){ alert('Topic already exists.'); return; }
+      list.push({id, name: raw});
+      saveCustomTopics(list);
+      renderTopics();
+      topicSelect.value = id;
+      updateLinks();
+      newTopic.value = '';
+    });
+
+    removeBtn.addEventListener('click', ()=>{
+      const chosen = topicSelect.value;
+      if(BUILTIN.find(b => b.id === chosen)){ alert('Built-in topic cannot be removed.'); return; }
+      if(!confirm('Remove selected topic and its custom cards?')) return;
+      const topics = loadTopics().filter(t => t.id !== chosen);
+      saveCustomTopics(topics);
+      // remove custom cards and generated quizzes for that topic
+      localStorage.removeItem(`qc_custom_${chosen}`);
+      localStorage.removeItem(`qc_questions_${chosen}`);
+      renderTopics();
+    });
+
+    topicSelect.addEventListener('change', updateLinks);
+
+    renderTopics();
+    updateLinks();
+  </script>
+</body>
+</html>
